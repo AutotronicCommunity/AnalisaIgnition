@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuner Timing Pengapian, CR & Oktan</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+        :root { --bg-dark: #121212; --surface-dark: #1e1e1e; --primary-color: #bb86fc; --secondary-color: #03dac6; --text-color: #e0e0e0; --input-bg: #2c2c2c; --border-color: #3f3f3f; --danger-color: #cf6679; --warning-color: #fabd2f; }
+        body { font-family: 'Roboto', sans-serif; background-color: var(--bg-dark); color: var(--text-color); margin: 0; padding: 20px; line-height: 1.6; display: flex; justify-content: center; }
+        .container { max-width: 850px; width: 100%; padding: 25px; background-color: var(--surface-dark); border-radius: 12px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); }
+        h1, h2, h3 { color: var(--primary-color); margin-top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        h1 { text-align: center; font-size: 2em; }
+        h2 { font-size: 1.5em; margin-top: 30px; }
+        h3 { font-size: 1.2em; color: var(--secondary-color); border-bottom-style: dashed; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin-top: 20px; }
+        .card { background-color: var(--bg-dark); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .full-width { grid-column: 1 / -1; }
+        .input-group label, .control-group label { display: block; font-weight: bold; margin-bottom: 10px; }
+        .input-group input[type="number"], .input-group select { width: 100%; padding: 10px; background-color: var(--input-bg); border: 1px solid var(--border-color); border-radius: 5px; color: var(--text-color); font-size: 1em; box-sizing: border-box; }
+        .input-group .unit { color: #888; margin-left: 5px; }
+        .control-group span { font-size: 1.2em; color: var(--secondary-color); font-weight: bold; }
+        input[type="range"] { width: 100%; -webkit-appearance: none; appearance: none; height: 10px; background: var(--input-bg); border-radius: 5px; outline: none; margin-top: 5px; transition: opacity 0.3s; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 25px; height: 25px; border-radius: 50%; background: var(--primary-color); cursor: pointer; }
+        input[type="range"]::-moz-range-thumb { width: 25px; height: 25px; border-radius: 50%; background: var(--primary-color); cursor: pointer; border: none; }
+        .output-display { display: flex; justify-content: space-around; margin-top: 15px; text-align: center; }
+        .output-item .label { font-size: 1em; color: #aaa; }
+        .output-item .value { font-size: 2.5em; font-weight: bold; color: var(--secondary-color); line-height: 1.2; }
+        #status-box { margin-top: 20px; padding: 15px; border-radius: 5px; font-size: 1.1em; font-weight: bold; text-align: center; transition: all 0.3s ease; }
+        #status-box.info { background-color: #2196F3; color: #fff; }
+        #status-box.safe { background-color: #004d40; color: #fff; }
+        #status-box.aggressive { background-color: var(--warning-color); color: #000; }
+        #status-box.danger { background-color: var(--danger-color); color: #000; }
+        button { width: 100%; padding: 12px; background-color: var(--primary-color); color: #000; border: none; border-radius: 5px; font-size: 1.1em; font-weight: bold; cursor: pointer; transition: background-color 0.3s ease; margin-top: 10px; }
+        button:hover { background-color: #d1b3ff; }
+        .mode-toggle-group { text-align: center; margin-bottom: 20px; }
+        .mode-toggle-group button { width: auto; padding: 10px 20px; font-size: 1em; }
+        .mode-toggle-group button.active { background-color: var(--secondary-color); box-shadow: 0 0 10px var(--secondary-color); }
+        .disabled-control { opacity: 0.4; pointer-events: none; }
+        .explanation-section p, .explanation-section ul li { font-size: 1em; }
+        .explanation-section code { background-color: var(--input-bg); padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', Courier, monospace; color: var(--secondary-color); }
+        .formula-box { background-color: var(--bg-dark); padding: 15px; border-radius: 6px; margin: 15px 0; font-family: 'Times New Roman', Times, serif; font-size: 1.2em; color: #f0f0f0; text-align: center; overflow-x: auto; white-space: nowrap; }
+        .formula-box .fraction { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; margin: 0 4px; }
+        .formula-box .numerator { border-bottom: 1px solid var(--text-color); padding: 0 4px; }
+        .formula-box .denominator { padding: 4px 4px 0 4px; }
+
+        @media (max-width: 768px) { .grid-container { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 600px) { .grid-container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tuner Timing Pengapian, CR & Oktan</h1>
+        
+        <div class="card full-width">
+            <h3>1. Data Mesin & Bahan Bakar</h3>
+            <div class="grid-container" style="grid-template-columns: 1fr 1fr; gap: 25px;">
+                <div class="input-group">
+                    <label for="engine-select">Pilih Model Honda (Preset)</label>
+                    <select id="engine-select"><option value="">-- Pilih atau Isi Manual --</option></select>
+                    <button id="apply-btn">Gunakan Tipe Ini</button>
+                </div>
+                <div class="input-group">
+                    <label for="octane-select">Oktan Bahan Bakar (RON)</label>
+                    <select id="octane-select">
+                        <option value="90">90 (Pertalite)</option>
+                        <option value="92" selected>92 (Pertamax)</option>
+                        <option value="98">98 (Pertamax Turbo)</option>
+                        <option value="88">88 (Premium - Lawas)</option>
+                    </select>
+                </div>
+            </div>
+             <div class="grid-container" style="margin-top:25px;">
+                <div class="input-group">
+                    <label for="conrod-input">Panjang Stang (L) <span class="unit">(mm)</span></label>
+                    <input type="number" id="conrod-input" step="any" placeholder="Contoh: 93">
+                </div>
+                <div class="input-group">
+                    <label for="stroke-input">Langkah / Stroke (R) <span class="unit">(mm)</span></label>
+                    <input type="number" id="stroke-input" step="any" placeholder="Contoh: 55.1">
+                </div>
+                 <div class="input-group">
+                    <label for="compression-ratio-input">Rasio Kompresi (CR)</label>
+                    <input type="number" id="compression-ratio-input" step="0.1" placeholder="Contoh: 11.5">
+                </div>
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <h3>2. Mode & Kontrol Operasional</h3>
+            <div class="mode-toggle-group">
+                <button id="mode-sim-btn" class="active">Mode Simulasi ECU</button>
+                <button id="mode-tune-btn">Mode Tuning BTDC</button>
+            </div>
+            <div class="grid-container" style="grid-template-columns: 1fr 1fr;">
+                <div class="control-group">
+                    <label for="rpm-slider">RPM: <span id="rpm-value-display">6000</span></label>
+                    <input type="range" id="rpm-slider" min="1000" max="12000" step="250" value="6000">
+                </div>
+                <div class="control-group">
+                    <label for="tps-slider">Bukaan Gas (TPS): <span id="tps-value-display">50</span>%</label>
+                    <input type="range" id="tps-slider" min="0" max="100" step="1" value="50">
+                </div>
+            </div>
+            <div id="btdc-override-group" class="control-group disabled-control" style="margin-top: 20px;">
+                <label for="btdc-slider">Manual BTDC: <span id="btdc-value-display">25.0</span>°</label>
+                <input type="range" id="btdc-slider" min="0" max="50" step="0.5" value="25">
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <h3>3. Hasil & Status</h3>
+            <div class="output-display">
+                <div class="output-item">
+                    <div class="label">Derajat BTDC</div>
+                    <div class="value" id="timing-deg-output">...</div>
+                </div>
+                <div class="output-item">
+                    <div class="label">Milimeter BTDC</div>
+                    <div class="value" id="timing-mm-output">...</div>
+                </div>
+            </div>
+            <div id="status-box">Masukkan data mesin untuk memulai</div>
+        </div>
+        
+        <div class="card full-width explanation-section">
+            <h2>Penjelasan Teknis & Rumus</h2>
+            <h3>A. Analisis Status Keamanan: Segitiga Emas (CR, Oktan, Timing)</h3>
+            <p>Status keamanan ini adalah estimasi berdasarkan hubungan fundamental antara <strong>Rasio Kompresi (CR)</strong>, <strong>Oktan Bahan Bakar</strong>, dan <strong>Waktu Pengapian (Timing)</strong>. Ketiganya tidak bisa dipisahkan.</p>
+            <ul>
+                <li><strong>Rasio Kompresi (CR)</strong>: Menentukan seberapa besar tekanan dan suhu campuran udara-bensin sebelum busi menyala. CR tinggi berpotensi menghasilkan tenaga besar, TAPI juga menuntut bahan bakar yang lebih tahan panas & tekanan.</li>
+                <li><strong>Oktan (RON)</strong>: Ukuran kemampuan bahan bakar untuk menahan pembakaran liar (detonasi/*knocking*) akibat tekanan & suhu tinggi. Oktan tinggi bukan berarti lebih bertenaga, tapi lebih **tahan kompresi**.</li>
+                <li><strong>Waktu Pengapian (Timing BTDC)</strong>: Momen busi memercikkan api. Semakin maju (angka BTDC besar), semakin besar potensi tenaga, tapi juga semakin besar risiko *knocking*.</li>
+            </ul>
+
+            <h4>Interpretasi Status:</h4>
+            <ul>
+                <li><strong style="color:var(--danger-color);">Berbahaya:</strong> Terjadi karena dua sebab utama:
+                    <ol>
+                        <li><strong>Mismatch Fundamental:</strong> Rasio kompresi mesin terlalu tinggi untuk oktan bahan bakar yang digunakan (misal: <code>CR 11.5:1</code> pakai <code>RON 90</code>). Ini kondisi paling fatal, risiko detonasi sangat tinggi bahkan dengan timing standar.</li>
+                        <li><strong>Timing Terlalu Agresif:</strong> Meskipun oktan sudah sesuai dengan CR, waktu pengapian disetel terlalu maju pada kondisi beban berat (<code>TPS > 80%</code>), menyebabkan ledakan melawan piston.</li>
+                    </ol>
+                </li>
+                <li><strong style="color:var(--warning-color);">Agresif (Risiko):</strong> Timing pengapian sangat maju, namun pada beban mesin yang belum maksimal. Berpotensi menghasilkan tenaga, tetapi sangat berisiko detonasi jika gas dibuka mendadak.</li>
+                 <li><strong style="color:#004d40;">Aman:</strong> Kombinasi antara CR, Oktan, dan Timing Pengapian berada dalam rentang yang harmonis dan efisien.</li>
+                <li><strong style="color:#2196F3;">Info:</strong> Kondisi yang tidak optimal. Bisa berarti timing terlalu mundur (kurang tenaga/boros) atau oktan yang digunakan jauh lebih tinggi dari kebutuhan CR mesin (mubazir).</li>
+            </ul>
+
+            <h3>B. Rumus Konversi Derajat ke Milimeter</h3>
+            <p>Rumus ini menghitung jarak piston dari Titik Mati Atas (<code>T</code>) berdasarkan sudut kruk as (<code>A</code>).</p>
+            <div class="formula-box">
+                T = <div class="fraction"><span class="numerator">R</span><span class="denominator">2</span></div> &times; (1 &minus; cos A) + L &minus; &radic;[L<sup>2</sup> &minus; (<div class="fraction"><span class="numerator">R</span><span class="denominator">2</span></div> &times; sin A)<sup>2</sup>]
+            </div>
+            <p>Di mana: <code>T</code> = Jarak Piston dari TMA (mm), <code>L</code> = Panjang Stang, <code>R</code> = Stroke, <code>A</code> = Sudut BTDC.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DATA PRESET DENGAN RASIO KOMPRESI (CR)
+            const engineData = {
+                "Honda Beat/Scoopy eSP (K44)": { stroke: 55.1, conrod: 93, cr: 9.5 },
+                "Honda Genio/Beat 2020+ (K0J)": { stroke: 63.1, conrod: 96, cr: 10.0 },
+                "Honda Vario 125/150 (K59)": { stroke: 57.9, conrod: 103.5, cr: 11.0 },
+                "Honda PCX/ADV 160 (K1Z)": { stroke: 60, conrod: 105.4, cr: 12.0 },
+                "Honda Verza/CRF150L (K18)": { stroke: 57.8, conrod: 103.5, cr: 9.5 },
+                "Honda CBR150R/Sonic (K45/K56)": { stroke: 47.2, conrod: 98, cr: 11.3 }
+            };
+
+            let isSimMode = true;
+            
+            // Get Elements
+            const engineSelect = document.getElementById('engine-select');
+            const applyBtn = document.getElementById('apply-btn');
+            const conrodInput = document.getElementById('conrod-input');
+            const strokeInput = document.getElementById('stroke-input');
+            const compressionRatioInput = document.getElementById('compression-ratio-input');
+            const octaneSelect = document.getElementById('octane-select');
+            const rpmSlider = document.getElementById('rpm-slider');
+            const tpsSlider = document.getElementById('tps-slider');
+            const btdcSlider = document.getElementById('btdc-slider');
+            const rpmValueDisplay = document.getElementById('rpm-value-display');
+            const tpsValueDisplay = document.getElementById('tps-value-display');
+            const btdcValueDisplay = document.getElementById('btdc-value-display');
+            const timingDegOutput = document.getElementById('timing-deg-output');
+            const timingMmOutput = document.getElementById('timing-mm-output');
+            const statusBox = document.getElementById('status-box');
+            const modeSimBtn = document.getElementById('mode-sim-btn');
+            const modeTuneBtn = document.getElementById('mode-tune-btn');
+            const btdcOverrideGroup = document.getElementById('btdc-override-group');
+
+            // Populate engine select
+            for (const engineName in engineData) {
+                const option = document.createElement('option');
+                option.value = engineName;
+                option.textContent = engineName;
+                engineSelect.appendChild(option);
+            }
+
+            // --- CORE LOGIC ---
+
+            function calculateIgnitionTiming(rpm, tps) {
+                let baseAdvance;
+                if (rpm <= 1500) baseAdvance = 10.0;
+                else if (rpm <= 4000) baseAdvance = 10.0 + ((rpm - 1500) / 2500) * 18.0;
+                else if (rpm <= 8500) baseAdvance = 28.0 + ((rpm - 4000) / 4500) * 7.0;
+                else baseAdvance = 35.0 - ((rpm - 8500) / 3500) * 2.0;
+                
+                let tpsCorrection = 0;
+                if (tps < 70) {
+                    tpsCorrection = (1 - (tps / 70)) * 8.0; // Advance timing on light load
+                }
+                return Math.max(0, baseAdvance + tpsCorrection);
+            }
+
+            function getStatus(timing, tps, cr, octane) {
+                if (!cr || !octane) {
+                    return { class: 'info', text: 'Lengkapi data Rasio Kompresi (CR) dan Oktan.' };
+                }
+
+                // 1. Fundamental Mismatch Check (CR vs Octane) - Most Critical
+                if (cr > 12.0 && octane < 98) return { class: 'danger', text: 'SANGAT BERBAHAYA: Oktan terlalu rendah untuk CR setinggi ini. Risiko detonasi/kerusakan parah.' };
+                if (cr > 11.0 && octane < 92) return { class: 'danger', text: 'BERBAHAYA: Oktan tidak memadai untuk CR ini. Wajib gunakan RON 92 atau lebih tinggi.' };
+                if (cr > 10.0 && octane < 90) return { class: 'danger', text: 'BERBAHAYA: CR menengah ke atas, jangan gunakan oktan di bawah 90. Risiko ngelitik tinggi.' };
+                
+                // 2. Timing vs Load Check (Enhanced with CR context)
+                let timingLimit = 38; // Base limit for standard CR
+                if (cr > 11.0 && octane >= 98) {
+                    timingLimit = 42; // High CR + high octane can tolerate more advance
+                } else if (cr < 9.5) {
+                    timingLimit = 36; // Low CR engines are less tolerant to extreme advance
+                }
+
+                if (timing > timingLimit && tps > 80) return { class: 'danger', text: 'BERBAHAYA! Timing terlalu maju untuk kondisi gaspol. Berisiko merusak piston.' };
+                if (timing > timingLimit) return { class: 'aggressive', text: 'AGRESIF: Timing sangat maju. Berisiko jika gas dibuka tiba-tiba.' };
+                
+                // 3. Wasted Octane / Inefficiency Check
+                if (cr < 9.5 && octane > 92) return { class: 'info', text: 'AMAN (INFO): Oktan lebih tinggi dari yang dibutuhkan. Tidak ada benefit performa, cenderung mubazir.' };
+                if (timing < 10 && parseFloat(rpmSlider.value) > 2000) return { class: 'info', text: 'MUNDUR (RETARD): Aman tapi tidak efisien untuk tenaga pada RPM ini.' };
+                
+                // 4. Default Safe Condition
+                return { class: 'safe', text: 'AMAN: Kombinasi CR, Oktan, dan Timing berada dalam rentang wajar.' };
+            }
+
+            function degToRad(degrees) {
+                return degrees * (Math.PI / 180);
+            }
+
+            function calculatePistonPosition(L, R, A_deg) {
+                if (!L || !R || L <= 0 || R <= 0) return 0;
+                const r = R / 2;
+                const angleRad = degToRad(A_deg);
+                const term_sqrt_inner = L**2 - (r * Math.sin(angleRad))**2;
+                if (term_sqrt_inner < 0) return 0; // Physically impossible
+                const T = (L + r) - (r * Math.cos(angleRad) + Math.sqrt(term_sqrt_inner));
+                return isNaN(T) ? 0 : T;
+            }
+
+            function updateSimulator() {
+                const L = parseFloat(conrodInput.value);
+                const R = parseFloat(strokeInput.value);
+                const cr = parseFloat(compressionRatioInput.value);
+                const octane = parseInt(octaneSelect.value, 10);
+                
+                if (!L || !R || L <= 0 || R <= 0 || !cr || cr <=0) {
+                    statusBox.className = 'info';
+                    statusBox.textContent = 'Masukkan data L, R, dan CR yang valid.';
+                    timingDegOutput.textContent = '...';
+                    timingMmOutput.textContent = '...';
+                    return;
+                }
+
+                const rpm = parseFloat(rpmSlider.value);
+                const tps = parseFloat(tpsSlider.value);
+                rpmValueDisplay.textContent = rpm;
+                tpsValueDisplay.textContent = tps;
+
+                let currentTimingDeg = 0;
+                if (isSimMode) {
+                    currentTimingDeg = calculateIgnitionTiming(rpm, tps);
+                } else {
+                    currentTimingDeg = parseFloat(btdcSlider.value);
+                    btdcValueDisplay.textContent = `${currentTimingDeg.toFixed(1)}°`;
+                }
+                
+                const currentTimingMm = calculatePistonPosition(L, R, currentTimingDeg);
+                timingDegOutput.textContent = `${currentTimingDeg.toFixed(1)}°`;
+                timingMmOutput.textContent = `${currentTimingMm.toFixed(2)}mm`;
+                
+                const status = getStatus(currentTimingDeg, tps, cr, octane);
+                statusBox.className = '';
+                statusBox.classList.add(status.class);
+                statusBox.textContent = status.text;
+            }
+
+            // --- EVENT LISTENERS ---
+            
+            modeSimBtn.addEventListener('click', () => {
+                isSimMode = true;
+                modeSimBtn.classList.add('active');
+                modeTuneBtn.classList.remove('active');
+                btdcOverrideGroup.classList.add('disabled-control');
+                updateSimulator();
+            });
+
+            modeTuneBtn.addEventListener('click', () => {
+                isSimMode = false;
+                modeTuneBtn.classList.add('active');
+                modeSimBtn.classList.remove('active');
+                btdcOverrideGroup.classList.remove('disabled-control');
+                updateSimulator();
+            });
+
+            applyBtn.addEventListener('click', () => {
+                const selectedModel = engineSelect.value;
+                if (selectedModel && engineData[selectedModel]) {
+                    const data = engineData[selectedModel];
+                    conrodInput.value = data.conrod;
+                    strokeInput.value = data.stroke;
+                    compressionRatioInput.value = data.cr;
+                    updateSimulator();
+                }
+            });
+
+            [conrodInput, strokeInput, compressionRatioInput, octaneSelect, rpmSlider, tpsSlider, btdcSlider].forEach(element => {
+                element.addEventListener('input', updateSimulator);
+            });
+
+            // Initial call to set values on load
+            updateSimulator();
+        });
+    </script>
+</body>
+</html>
